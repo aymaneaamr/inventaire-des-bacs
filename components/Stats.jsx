@@ -15,11 +15,12 @@ export default function Stats() {
   }, []);
 
   const totalBins = bins.reduce((sum, b) => sum + (Number(b.totalBins) || 0), 0);
-  const byArrondissement = bins.reduce((acc, b) => {
-    const key = b.arrondissement || "Inconnu";
-    acc[key] = (acc[key] || 0) + (Number(b.totalBins) || 0);
-    return acc;
-  }, {});
+  const totalAjouts = bins
+    .filter((b) => (b.type || "Ajout de bacs") === "Ajout de bacs")
+    .reduce((sum, b) => sum + (Number(b.totalBins) || 0), 0);
+  const totalPropositions = bins
+    .filter((b) => b.type === "Proposition de bacs")
+    .reduce((sum, b) => sum + (Number(b.totalBins) || 0), 0);
 
   return (
     <div className="card">
@@ -31,14 +32,16 @@ export default function Stats() {
         </div>
         <div className="stat-box">
           <div className="num">{totalBins}</div>
-          <div className="label">Total des bacs</div>
+          <div className="label">Nombre total de bacs existants</div>
         </div>
-        {Object.entries(byArrondissement).map(([arr, count]) => (
-          <div className="stat-box" key={arr}>
-            <div className="num">{count}</div>
-            <div className="label">{arr}</div>
-          </div>
-        ))}
+        <div className="stat-box">
+          <div className="num">{totalAjouts}</div>
+          <div className="label">Ajouts de bacs</div>
+        </div>
+        <div className="stat-box">
+          <div className="num">{totalPropositions}</div>
+          <div className="label">Propositions de bacs</div>
+        </div>
       </div>
     </div>
   );
