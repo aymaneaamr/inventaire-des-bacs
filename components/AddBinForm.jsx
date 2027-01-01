@@ -196,7 +196,7 @@ export default function AddBinForm() {
               <label>Remarque</label>
               <input
                 name="remarque"
-                placeholder="Ex : Bacs endommagés ou bien nb de bacs au total"
+                placeholder="Votre besoin"
                 value={form.remarque}
                 onChange={handleChange}
               />
