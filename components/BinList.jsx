@@ -135,7 +135,7 @@ export default function BinList() {
     );
   };
 
-  // 📥 Export Excel avec images intégrées
+  // 📥 Export Excel esthétique avec images intégrées
   const handleExportExcel = async () => {
     if (bins.length === 0) {
       alert("Aucune donnée à exporter.");
@@ -147,17 +147,35 @@ export default function BinList() {
 
     worksheet.columns = [
       { header: "N°", key: "num", width: 6 },
-      { header: "Localisation X", key: "x", width: 16 },
-      { header: "Localisation Y", key: "y", width: 16 },
-      { header: "Total bacs", key: "totalBins", width: 12 },
-      { header: "Arrondissement", key: "arrondissement", width: 20 },
-      { header: "Remarque", key: "remarque", width: 25 },
+      { header: "Localisation X", key: "x", width: 18 },
+      { header: "Localisation Y", key: "y", width: 18 },
+      { header: "Total bacs", key: "totalBins", width: 14 },
+      { header: "Arrondissement", key: "arrondissement", width: 22 },
+      { header: "Remarque", key: "remarque", width: 28 },
       { header: "Photo", key: "photo", width: 20 },
-      { header: "Date d'ajout", key: "date", width: 22 },
+      { header: "Date d'ajout", key: "date", width: 24 },
     ];
 
-    worksheet.getRow(1).font = { bold: true };
+    // 🎨 Style de l'en-tête (ligne 1)
+    const headerRow = worksheet.getRow(1);
+    headerRow.height = 28;
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF2563EB" }, // Bleu
+      };
+      cell.alignment = { vertical: "middle", horizontal: "center" };
+      cell.border = {
+        top: { style: "thin", color: { argb: "FF1E40AF" } },
+        bottom: { style: "thin", color: { argb: "FF1E40AF" } },
+        left: { style: "thin", color: { argb: "FF1E40AF" } },
+        right: { style: "thin", color: { argb: "FF1E40AF" } },
+      };
+    });
 
+    // 📊 Lignes de données
     bins.forEach((b, index) => {
       const row = worksheet.addRow({
         num: index + 1,
@@ -172,6 +190,40 @@ export default function BinList() {
           : "",
       });
 
+      // Hauteur de ligne (plus haute pour les photos)
+      row.height = b.photo ? 55 : 24;
+
+      // 🎨 Style de chaque cellule de la ligne
+      row.eachCell((cell, colNumber) => {
+        // Bordures fines
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFD1D5DB" } },
+          bottom: { style: "thin", color: { argb: "FFD1D5DB" } },
+          left: { style: "thin", color: { argb: "FFD1D5DB" } },
+          right: { style: "thin", color: { argb: "FFD1D5DB" } },
+        };
+
+        // Couleur de fond alternée (zébré)
+        if (index % 2 === 1) {
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFF9FAFB" },
+          };
+        }
+
+        // Alignement : centré pour N°, X, Y, Total, Photo, Date
+        if ([1, 2, 3, 4, 7, 8].includes(colNumber)) {
+          cell.alignment = { vertical: "middle", horizontal: "center" };
+        } else {
+          cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        }
+
+        // Police
+        cell.font = { size: 11, color: { argb: "FF1F2937" } };
+      });
+
+      // 📸 Insérer l'image si présente
       if (b.photo && b.photo.startsWith("data:image")) {
         const base64Image = b.photo.split(",")[1];
 
@@ -181,14 +233,16 @@ export default function BinList() {
         });
 
         worksheet.addImage(imageId, {
-          tl: { col: 6, row: row.number - 1 },
-          ext: { width: 80, height: 60 },
+          tl: { col: 6.1, row: row.number - 1 + 0.1 }, // Centrée dans la cellule
+          ext: { width: 70, height: 55 },
         });
-
-        row.height = 50;
       }
     });
 
+    // Ajuster la largeur auto pour la colonne Remarque
+    worksheet.getColumn(6).alignment = { wrapText: true };
+
+    // Télécharger le fichier
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
