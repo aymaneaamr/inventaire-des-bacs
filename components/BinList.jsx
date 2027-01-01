@@ -48,8 +48,6 @@ export default function BinList() {
     photo: "",
   });
   const [viewPhoto, setViewPhoto] = useState(null);
-
-  // 🎯 Filtres
   const [filterType, setFilterType] = useState("Tous");
   const [filterArrondissement, setFilterArrondissement] = useState("Tous");
 
@@ -61,16 +59,14 @@ export default function BinList() {
     return () => unsub();
   }, []);
 
-  // Liste unique des arrondissements pour le filtre
   const arrondissements = useMemo(() => {
     const set = new Set(bins.map((b) => b.arrondissement).filter(Boolean));
     return Array.from(set).sort();
   }, [bins]);
 
-  // Application des filtres
   const filteredBins = useMemo(() => {
     return bins.filter((b) => {
-      const typeValue = b.type || "Ajout de bacs"; // Compatibilité anciens bacs
+      const typeValue = b.type || "Ajout de bacs";
       const matchType = filterType === "Tous" || typeValue === filterType;
       const matchArr =
         filterArrondissement === "Tous" ||
@@ -161,7 +157,6 @@ export default function BinList() {
     );
   };
 
-  // 📥 Export Excel esthétique (exporte uniquement les lignes filtrées)
   const handleExportExcel = async () => {
     if (filteredBins.length === 0) {
       alert("Aucune donnée à exporter.");
@@ -176,7 +171,7 @@ export default function BinList() {
       { header: "Type", key: "type", width: 20 },
       { header: "Localisation X", key: "x", width: 16 },
       { header: "Localisation Y", key: "y", width: 16 },
-      { header: "Total bacs", key: "totalBins", width: 12 },
+      { header: "Nombre de bacs existants", key: "totalBins", width: 22 },
       { header: "Arrondissement", key: "arrondissement", width: 20 },
       { header: "Remarque", key: "remarque", width: 25 },
       { header: "Photo", key: "photo", width: 20 },
@@ -192,7 +187,7 @@ export default function BinList() {
         pattern: "solid",
         fgColor: { argb: "FF2563EB" },
       };
-      cell.alignment = { vertical: "middle", horizontal: "center" };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
       cell.border = {
         top: { style: "thin", color: { argb: "FF1E40AF" } },
         bottom: { style: "thin", color: { argb: "FF1E40AF" } },
@@ -234,7 +229,6 @@ export default function BinList() {
           };
         }
 
-        // Centrer : N°, X, Y, Total, Photo, Date
         if ([1, 3, 4, 5, 8, 9].includes(colNumber)) {
           cell.alignment = { vertical: "middle", horizontal: "center" };
         } else {
@@ -251,7 +245,7 @@ export default function BinList() {
           extension: "jpeg",
         });
         worksheet.addImage(imageId, {
-          tl: { col: 7.1, row: row.number - 1 + 0.1 }, // Décalé à la colonne Photo (col 7 = 0-indexed)
+          tl: { col: 7.1, row: row.number - 1 + 0.1 },
           ext: { width: 70, height: 55 },
         });
       }
@@ -291,7 +285,6 @@ export default function BinList() {
         </button>
       </div>
 
-      {/* 🎯 Barre de filtres */}
       <div
         style={{
           display: "flex",
@@ -343,7 +336,7 @@ export default function BinList() {
               <th>Type</th>
               <th>X (Lat)</th>
               <th>Y (Lng)</th>
-              <th>Total bacs</th>
+              <th>Nombre de bacs existants</th>
               <th>Arrondissement</th>
               <th>Remarque</th>
               <th>Photo</th>
@@ -397,7 +390,7 @@ export default function BinList() {
                           min="1"
                           value={editForm.totalBins}
                           onChange={handleEditChange}
-                          style={{ width: 60 }}
+                          style={{ width: 70 }}
                         />
                       </td>
                       <td>
