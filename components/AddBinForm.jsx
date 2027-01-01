@@ -39,6 +39,7 @@ export default function AddBinForm() {
     arrondissement: "",
     remarque: "",
     photo: "",
+    type: "Ajout de bacs", // Valeur par défaut
   });
 
   const handleChange = (e) => {
@@ -93,6 +94,7 @@ export default function AddBinForm() {
         arrondissement: form.arrondissement.trim(),
         remarque: form.remarque.trim(),
         photo: form.photo || "",
+        type: form.type,
         createdAt: serverTimestamp(),
       });
       setForm({
@@ -102,6 +104,7 @@ export default function AddBinForm() {
         arrondissement: "",
         remarque: "",
         photo: "",
+        type: "Ajout de bacs",
       });
       setPhotoPreview("");
       setGeoError("");
@@ -116,7 +119,7 @@ export default function AddBinForm() {
   return (
     <div className="card">
       <button className="btn" onClick={() => setOpen(!open)}>
-        {open ? "✖ Fermer" : "➕ Ajouter un bac"}
+        {open ? "✖ Fermer" : "➕ Ajouter un bac / une proposition"}
       </button>
 
       {open && (
@@ -139,6 +142,13 @@ export default function AddBinForm() {
           </div>
 
           <div className="form-grid">
+            <div>
+              <label>Type</label>
+              <select name="type" value={form.type} onChange={handleChange}>
+                <option value="Ajout de bacs">Ajout de bacs</option>
+                <option value="Proposition de bacs">Proposition de bacs</option>
+              </select>
+            </div>
             <div>
               <label>Localisation X (Latitude)</label>
               <input
