@@ -4,7 +4,6 @@ import { useState } from "react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../lib/firebase";
 
-// 📸 Compresser l'image en Base64 (max ~200 Ko)
 function compressImage(file, maxWidth = 600) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -19,7 +18,7 @@ function compressImage(file, maxWidth = 600) {
         canvas.height = img.height * scale;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.7)); // qualité 70%
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
       };
       img.onerror = reject;
     };
@@ -96,7 +95,14 @@ export default function AddBinForm() {
         photo: form.photo || "",
         createdAt: serverTimestamp(),
       });
-      setForm({ x: "", y: "", totalBins: "", arrondissement: "", remarque: "", photo: "" });
+      setForm({
+        x: "",
+        y: "",
+        totalBins: "",
+        arrondissement: "",
+        remarque: "",
+        photo: "",
+      });
       setPhotoPreview("");
       setGeoError("");
       setOpen(false);
@@ -126,40 +132,83 @@ export default function AddBinForm() {
               {geoLoading ? "📍 Localisation..." : "📍 Utiliser ma position"}
             </button>
             {geoError && (
-              <p style={{ color: "#dc2626", fontSize: 13, marginTop: 8 }}>{geoError}</p>
+              <p style={{ color: "#dc2626", fontSize: 13, marginTop: 8 }}>
+                {geoError}
+              </p>
             )}
           </div>
 
           <div className="form-grid">
             <div>
               <label>Localisation X (Latitude)</label>
-              <input name="x" type="number" step="any" value={form.x} onChange={handleChange} required />
+              <input
+                name="x"
+                type="number"
+                step="any"
+                value={form.x}
+                onChange={handleChange}
+                required
+              />
             </div>
             <div>
               <label>Localisation Y (Longitude)</label>
-              <input name="y" type="number" step="any" value={form.y} onChange={handleChange} required />
+              <input
+                name="y"
+                type="number"
+                step="any"
+                value={form.y}
+                onChange={handleChange}
+                required
+              />
             </div>
             <div>
               <label>Nombre total de bacs</label>
-              <input name="totalBins" type="number" min="1" value={form.totalBins} onChange={handleChange} required />
+              <input
+                name="totalBins"
+                type="number"
+                min="1"
+                value={form.totalBins}
+                onChange={handleChange}
+                required
+              />
             </div>
             <div>
               <label>Arrondissement</label>
-              <input name="arrondissement" placeholder="Ex : Hay Hassani" value={form.arrondissement} onChange={handleChange} required />
+              <input
+                name="arrondissement"
+                placeholder="Ex : Hay Hassani"
+                value={form.arrondissement}
+                onChange={handleChange}
+                required
+              />
             </div>
             <div>
               <label>Remarque</label>
-              <input name="remarque" placeholder="Ex : Bac endommagé" value={form.remarque} onChange={handleChange} />
+              <input
+                name="remarque"
+                placeholder="Ex : Bac endommagé"
+                value={form.remarque}
+                onChange={handleChange}
+              />
             </div>
             <div>
               <label>Photo</label>
-              <input type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePhoto}
+              />
             </div>
           </div>
 
           {photoPreview && (
             <div style={{ marginTop: 12 }}>
-              <img src={photoPreview} alt="Aperçu" style={{ maxHeight: 120, borderRadius: 8 }} />
+              <img
+                src={photoPreview}
+                alt="Aperçu"
+                style={{ maxHeight: 120, borderRadius: 8 }}
+              />
             </div>
           )}
 
