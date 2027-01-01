@@ -7,6 +7,8 @@ import { db } from "../lib/firebase";
 export default function AddBinForm() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState("");
   const [form, setForm] = useState({
     x: "",
     y: "",
@@ -16,6 +18,36 @@ export default function AddBinForm() {
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  // 📍 Récupérer la position GPS automatiquement
+  const handleGeolocate = () => {
+    setGeoError("");
+    if (!navigator.geolocation) {
+      setGeoError("La géolocalisation n'est pas supportée par votre navigateur.");
+      return;
+    }
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setForm((prev) => ({
+          ...prev,
+          x: latitude.toFixed(6),
+          y: longitude.toFixed(6),
+        }));
+        setGeoLoading(false);
+      },
+      (err) => {
+        setGeoLoading(false);
+        if (err.code === 1) {
+          setGeoError("Vous avez refusé l'accès à la localisation.");
+        } else {
+          setGeoError("Impossible d'obtenir la position. Vérifiez votre GPS.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -30,6 +62,7 @@ export default function AddBinForm() {
         createdAt: serverTimestamp(),
       });
       setForm({ x: "", y: "", totalBins: "", arrondissement: "" });
+      setGeoError("");
       setOpen(false);
     } catch (err) {
       alert("Erreur : " + err.message);
@@ -46,9 +79,26 @@ export default function AddBinForm() {
 
       {open && (
         <form onSubmit={handleSubmit}>
+          <div style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className="btn"
+              style={{ background: "#059669" }}
+              onClick={handleGeolocate}
+              disabled={geoLoading}
+            >
+              {geoLoading ? "📍 Localisation en cours..." : "📍 Utiliser ma position"}
+            </button>
+            {geoError && (
+              <p style={{ color: "#dc2626", fontSize: 13, marginTop: 8 }}>
+                {geoError}
+              </p>
+            )}
+          </div>
+
           <div className="form-grid">
             <div>
-              <label>Localisation X</label>
+              <label>Localisation X (Latitude)</label>
               <input
                 name="x"
                 type="number"
@@ -59,7 +109,7 @@ export default function AddBinForm() {
               />
             </div>
             <div>
-              <label>Localisation Y</label>
+              <label>Localisation Y (Longitude)</label>
               <input
                 name="y"
                 type="number"
@@ -91,6 +141,7 @@ export default function AddBinForm() {
               />
             </div>
           </div>
+
           <div style={{ marginTop: 16 }}>
             <button className="btn" type="submit" disabled={loading}>
               {loading ? "Enregistrement..." : "Enregistrer"}
