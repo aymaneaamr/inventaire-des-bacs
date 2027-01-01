@@ -21,6 +21,7 @@ export default function BinList() {
     y: "",
     totalBins: "",
     arrondissement: "",
+    remarque: "",
   });
 
   useEffect(() => {
@@ -37,7 +38,6 @@ export default function BinList() {
     }
   };
 
-  // 🖊️ Démarrer la modification
   const startEdit = (bin) => {
     setEditingId(bin.id);
     setEditForm({
@@ -45,19 +45,19 @@ export default function BinList() {
       y: bin.y,
       totalBins: bin.totalBins,
       arrondissement: bin.arrondissement,
+      remarque: bin.remarque || "",
     });
   };
 
   const cancelEdit = () => {
     setEditingId(null);
-    setEditForm({ x: "", y: "", totalBins: "", arrondissement: "" });
+    setEditForm({ x: "", y: "", totalBins: "", arrondissement: "", remarque: "" });
   };
 
   const handleEditChange = (e) => {
     setEditForm({ ...editForm, [e.target.name]: e.target.value });
   };
 
-  // 💾 Enregistrer la modification
   const saveEdit = async (id) => {
     try {
       await updateDoc(doc(db, "bins", id), {
@@ -65,6 +65,7 @@ export default function BinList() {
         y: Number(editForm.y),
         totalBins: Number(editForm.totalBins),
         arrondissement: editForm.arrondissement.trim(),
+        remarque: editForm.remarque.trim(),
       });
       cancelEdit();
     } catch (err) {
@@ -72,7 +73,6 @@ export default function BinList() {
     }
   };
 
-  // 📍 Localisation automatique pour la modification
   const handleGeolocateEdit = () => {
     if (!navigator.geolocation) {
       alert("La géolocalisation n'est pas supportée par votre navigateur.");
@@ -91,7 +91,6 @@ export default function BinList() {
     );
   };
 
-  // 📥 Exporter vers Excel
   const handleExportExcel = () => {
     if (bins.length === 0) {
       alert("Aucune donnée à exporter.");
@@ -104,6 +103,7 @@ export default function BinList() {
       "Localisation Y (Longitude)": b.y,
       "Nombre total de bacs": b.totalBins,
       Arrondissement: b.arrondissement,
+      Remarque: b.remarque || "",
       "Date d'ajout": b.createdAt?.toDate
         ? b.createdAt.toDate().toLocaleString("fr-FR")
         : "",
@@ -119,6 +119,7 @@ export default function BinList() {
       { wch: 22 },
       { wch: 20 },
       { wch: 20 },
+      { wch: 25 },
       { wch: 22 },
     ];
 
@@ -159,6 +160,7 @@ export default function BinList() {
               <th>Y (Lng)</th>
               <th>Total bacs</th>
               <th>Arrondissement</th>
+              <th>Remarque</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -174,7 +176,7 @@ export default function BinList() {
                         step="any"
                         value={editForm.x}
                         onChange={handleEditChange}
-                        style={{ width: "120px" }}
+                        style={{ width: "110px" }}
                       />
                     </td>
                     <td>
@@ -184,7 +186,7 @@ export default function BinList() {
                         step="any"
                         value={editForm.y}
                         onChange={handleEditChange}
-                        style={{ width: "120px" }}
+                        style={{ width: "110px" }}
                       />
                     </td>
                     <td>
@@ -194,7 +196,7 @@ export default function BinList() {
                         min="1"
                         value={editForm.totalBins}
                         onChange={handleEditChange}
-                        style={{ width: "80px" }}
+                        style={{ width: "70px" }}
                       />
                     </td>
                     <td>
@@ -202,7 +204,15 @@ export default function BinList() {
                         name="arrondissement"
                         value={editForm.arrondissement}
                         onChange={handleEditChange}
-                        style={{ width: "150px" }}
+                        style={{ width: "130px" }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        name="remarque"
+                        value={editForm.remarque}
+                        onChange={handleEditChange}
+                        style={{ width: "140px" }}
                       />
                     </td>
                     <td>
@@ -237,6 +247,7 @@ export default function BinList() {
                     <td>{b.y}</td>
                     <td>{b.totalBins}</td>
                     <td>{b.arrondissement}</td>
+                    <td>{b.remarque || "—"}</td>
                     <td>
                       <div style={{ display: "flex", gap: 6 }}>
                         <button
