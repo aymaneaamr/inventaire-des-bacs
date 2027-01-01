@@ -39,7 +39,7 @@ export default function AddBinForm() {
     arrondissement: "",
     remarque: "",
     photo: "",
-    type: "Ajout de bacs", // Valeur par défaut
+    type: "Ajout de bacs",
   });
 
   const handleChange = (e) => {
@@ -172,7 +172,7 @@ export default function AddBinForm() {
               />
             </div>
             <div>
-              <label>Nombre total de bacs</label>
+              <label>Nombre de bacs existants</label>
               <input
                 name="totalBins"
                 type="number"
