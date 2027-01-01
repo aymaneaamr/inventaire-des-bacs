@@ -8,12 +8,20 @@ import {
   orderBy,
   deleteDoc,
   doc,
+  updateDoc,
 } from "firebase/firestore";
 import * as XLSX from "xlsx";
 import { db } from "../lib/firebase";
 
 export default function BinList() {
   const [bins, setBins] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({
+    x: "",
+    y: "",
+    totalBins: "",
+    arrondissement: "",
+  });
 
   useEffect(() => {
     const q = query(collection(db, "bins"), orderBy("createdAt", "desc"));
@@ -27,6 +35,60 @@ export default function BinList() {
     if (confirm("Supprimer ce bac ?")) {
       await deleteDoc(doc(db, "bins", id));
     }
+  };
+
+  // 🖊️ Démarrer la modification
+  const startEdit = (bin) => {
+    setEditingId(bin.id);
+    setEditForm({
+      x: bin.x,
+      y: bin.y,
+      totalBins: bin.totalBins,
+      arrondissement: bin.arrondissement,
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm({ x: "", y: "", totalBins: "", arrondissement: "" });
+  };
+
+  const handleEditChange = (e) => {
+    setEditForm({ ...editForm, [e.target.name]: e.target.value });
+  };
+
+  // 💾 Enregistrer la modification
+  const saveEdit = async (id) => {
+    try {
+      await updateDoc(doc(db, "bins", id), {
+        x: Number(editForm.x),
+        y: Number(editForm.y),
+        totalBins: Number(editForm.totalBins),
+        arrondissement: editForm.arrondissement.trim(),
+      });
+      cancelEdit();
+    } catch (err) {
+      alert("Erreur lors de la modification : " + err.message);
+    }
+  };
+
+  // 📍 Localisation automatique pour la modification
+  const handleGeolocateEdit = () => {
+    if (!navigator.geolocation) {
+      alert("La géolocalisation n'est pas supportée par votre navigateur.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setEditForm((prev) => ({
+          ...prev,
+          x: latitude.toFixed(6),
+          y: longitude.toFixed(6),
+        }));
+      },
+      () => alert("Impossible d'obtenir la position.")
+    );
   };
 
   // 📥 Exporter vers Excel
@@ -51,7 +113,6 @@ export default function BinList() {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire bacs");
 
-    // Ajuster la largeur des colonnes
     worksheet["!cols"] = [
       { wch: 6 },
       { wch: 22 },
@@ -104,18 +165,97 @@ export default function BinList() {
           <tbody>
             {bins.map((b) => (
               <tr key={b.id}>
-                <td>{b.x}</td>
-                <td>{b.y}</td>
-                <td>{b.totalBins}</td>
-                <td>{b.arrondissement}</td>
-                <td>
-                  <button
-                    className="btn btn-danger"
-                    onClick={() => handleDelete(b.id)}
-                  >
-                    Supprimer
-                  </button>
-                </td>
+                {editingId === b.id ? (
+                  <>
+                    <td>
+                      <input
+                        name="x"
+                        type="number"
+                        step="any"
+                        value={editForm.x}
+                        onChange={handleEditChange}
+                        style={{ width: "120px" }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        name="y"
+                        type="number"
+                        step="any"
+                        value={editForm.y}
+                        onChange={handleEditChange}
+                        style={{ width: "120px" }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        name="totalBins"
+                        type="number"
+                        min="1"
+                        value={editForm.totalBins}
+                        onChange={handleEditChange}
+                        style={{ width: "80px" }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        name="arrondissement"
+                        value={editForm.arrondissement}
+                        onChange={handleEditChange}
+                        style={{ width: "150px" }}
+                      />
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <button
+                          className="btn"
+                          style={{ padding: "6px 10px", fontSize: "13px", background: "#059669" }}
+                          onClick={() => saveEdit(b.id)}
+                        >
+                          💾 Enregistrer
+                        </button>
+                        <button
+                          className="btn"
+                          style={{ padding: "6px 10px", fontSize: "13px", background: "#6b7280" }}
+                          onClick={cancelEdit}
+                        >
+                          ✖ Annuler
+                        </button>
+                        <button
+                          className="btn"
+                          style={{ padding: "6px 10px", fontSize: "13px", background: "#059669" }}
+                          onClick={handleGeolocateEdit}
+                        >
+                          📍 GPS
+                        </button>
+                      </div>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td>{b.x}</td>
+                    <td>{b.y}</td>
+                    <td>{b.totalBins}</td>
+                    <td>{b.arrondissement}</td>
+                    <td>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          className="btn"
+                          style={{ padding: "6px 12px", fontSize: "13px", background: "#2563eb" }}
+                          onClick={() => startEdit(b)}
+                        >
+                          ✏️ Modifier
+                        </button>
+                        <button
+                          className="btn btn-danger"
+                          onClick={() => handleDelete(b.id)}
+                        >
+                          Supprimer
+                        </button>
+                      </div>
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
