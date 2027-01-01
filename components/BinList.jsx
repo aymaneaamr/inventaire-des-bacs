@@ -13,16 +13,35 @@ import {
 import * as XLSX from "xlsx";
 import { db } from "../lib/firebase";
 
+function compressImage(file, maxWidth = 600) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(maxWidth / img.width, 1);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.onerror = reject;
+    };
+    reader.onerror = reject;
+  });
+}
+
 export default function BinList() {
   const [bins, setBins] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({
-    x: "",
-    y: "",
-    totalBins: "",
-    arrondissement: "",
-    remarque: "",
+    x: "", y: "", totalBins: "", arrondissement: "", remarque: "", photo: "",
   });
+  const [viewPhoto, setViewPhoto] = useState(null);
 
   useEffect(() => {
     const q = query(collection(db, "bins"), orderBy("createdAt", "desc"));
@@ -46,16 +65,28 @@ export default function BinList() {
       totalBins: bin.totalBins,
       arrondissement: bin.arrondissement,
       remarque: bin.remarque || "",
+      photo: bin.photo || "",
     });
   };
 
   const cancelEdit = () => {
     setEditingId(null);
-    setEditForm({ x: "", y: "", totalBins: "", arrondissement: "", remarque: "" });
+    setEditForm({ x: "", y: "", totalBins: "", arrondissement: "", remarque: "", photo: "" });
   };
 
   const handleEditChange = (e) => {
     setEditForm({ ...editForm, [e.target.name]: e.target.value });
+  };
+
+  const handleEditPhoto = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const base64 = await compressImage(file);
+      setEditForm((prev) => ({ ...prev, photo: base64 }));
+    } catch {
+      alert("Erreur photo.");
+    }
   };
 
   const saveEdit = async (id) => {
@@ -66,29 +97,12 @@ export default function BinList() {
         totalBins: Number(editForm.totalBins),
         arrondissement: editForm.arrondissement.trim(),
         remarque: editForm.remarque.trim(),
+        photo: editForm.photo || "",
       });
       cancelEdit();
     } catch (err) {
-      alert("Erreur lors de la modification : " + err.message);
+      alert("Erreur : " + err.message);
     }
-  };
-
-  const handleGeolocateEdit = () => {
-    if (!navigator.geolocation) {
-      alert("La géolocalisation n'est pas supportée par votre navigateur.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        setEditForm((prev) => ({
-          ...prev,
-          x: latitude.toFixed(6),
-          y: longitude.toFixed(6),
-        }));
-      },
-      () => alert("Impossible d'obtenir la position.")
-    );
   };
 
   const handleExportExcel = () => {
@@ -96,62 +110,33 @@ export default function BinList() {
       alert("Aucune donnée à exporter.");
       return;
     }
-
     const rows = bins.map((b, index) => ({
       "N°": index + 1,
-      "Localisation X (Latitude)": b.x,
-      "Localisation Y (Longitude)": b.y,
-      "Nombre total de bacs": b.totalBins,
+      "Localisation X": b.x,
+      "Localisation Y": b.y,
+      "Total bacs": b.totalBins,
       Arrondissement: b.arrondissement,
       Remarque: b.remarque || "",
-      "Date d'ajout": b.createdAt?.toDate
-        ? b.createdAt.toDate().toLocaleString("fr-FR")
-        : "",
+      "Photo (Base64)": b.photo ? "Oui (image incluse)" : "Non",
+      "Date d'ajout": b.createdAt?.toDate ? b.createdAt.toDate().toLocaleString("fr-FR") : "",
     }));
-
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire bacs");
-
-    worksheet["!cols"] = [
-      { wch: 6 },
-      { wch: 22 },
-      { wch: 22 },
-      { wch: 20 },
-      { wch: 20 },
-      { wch: 25 },
-      { wch: 22 },
-    ];
-
     XLSX.writeFile(workbook, "inventaire_bacs.xlsx");
   };
 
   return (
     <div className="card">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
+      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
         <h2 style={{ margin: 0 }}>Liste des bacs ({bins.length})</h2>
-        <button
-          className="btn"
-          style={{ background: "#059669" }}
-          onClick={handleExportExcel}
-          disabled={bins.length === 0}
-        >
+        <button className="btn" style={{ background: "#059669" }} onClick={handleExportExcel} disabled={bins.length === 0}>
           📥 Exporter Excel
         </button>
       </div>
 
       {bins.length === 0 ? (
-        <p style={{ color: "#6b7280", marginTop: 12 }}>
-          Aucun bac enregistré.
-        </p>
+        <p style={{ color: "#6b7280", marginTop: 12 }}>Aucun bac enregistré.</p>
       ) : (
         <table>
           <thead>
@@ -161,6 +146,7 @@ export default function BinList() {
               <th>Total bacs</th>
               <th>Arrondissement</th>
               <th>Remarque</th>
+              <th>Photo</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -169,75 +155,19 @@ export default function BinList() {
               <tr key={b.id}>
                 {editingId === b.id ? (
                   <>
+                    <td><input name="x" type="number" step="any" value={editForm.x} onChange={handleEditChange} style={{ width: 100 }} /></td>
+                    <td><input name="y" type="number" step="any" value={editForm.y} onChange={handleEditChange} style={{ width: 100 }} /></td>
+                    <td><input name="totalBins" type="number" min="1" value={editForm.totalBins} onChange={handleEditChange} style={{ width: 65 }} /></td>
+                    <td><input name="arrondissement" value={editForm.arrondissement} onChange={handleEditChange} style={{ width: 120 }} /></td>
+                    <td><input name="remarque" value={editForm.remarque} onChange={handleEditChange} style={{ width: 120 }} /></td>
                     <td>
-                      <input
-                        name="x"
-                        type="number"
-                        step="any"
-                        value={editForm.x}
-                        onChange={handleEditChange}
-                        style={{ width: "110px" }}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        name="y"
-                        type="number"
-                        step="any"
-                        value={editForm.y}
-                        onChange={handleEditChange}
-                        style={{ width: "110px" }}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        name="totalBins"
-                        type="number"
-                        min="1"
-                        value={editForm.totalBins}
-                        onChange={handleEditChange}
-                        style={{ width: "70px" }}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        name="arrondissement"
-                        value={editForm.arrondissement}
-                        onChange={handleEditChange}
-                        style={{ width: "130px" }}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        name="remarque"
-                        value={editForm.remarque}
-                        onChange={handleEditChange}
-                        style={{ width: "140px" }}
-                      />
+                      <input type="file" accept="image/*" capture="environment" onChange={handleEditPhoto} style={{ width: 130 }} />
+                      {editForm.photo && <img src={editForm.photo} alt="aperçu" style={{ maxHeight: 50, display: "block", marginTop: 4 }} />}
                     </td>
                     <td>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        <button
-                          className="btn"
-                          style={{ padding: "6px 10px", fontSize: "13px", background: "#059669" }}
-                          onClick={() => saveEdit(b.id)}
-                        >
-                          💾 Enregistrer
-                        </button>
-                        <button
-                          className="btn"
-                          style={{ padding: "6px 10px", fontSize: "13px", background: "#6b7280" }}
-                          onClick={cancelEdit}
-                        >
-                          ✖ Annuler
-                        </button>
-                        <button
-                          className="btn"
-                          style={{ padding: "6px 10px", fontSize: "13px", background: "#059669" }}
-                          onClick={handleGeolocateEdit}
-                        >
-                          📍 GPS
-                        </button>
+                        <button className="btn" style={{ padding: "6px 10px", fontSize: 13, background: "#059669" }} onClick={() => saveEdit(b.id)}>💾 Enregistrer</button>
+                        <button className="btn" style={{ padding: "6px 10px", fontSize: 13, background: "#6b7280" }} onClick={cancelEdit}>✖ Annuler</button>
                       </div>
                     </td>
                   </>
@@ -249,20 +179,19 @@ export default function BinList() {
                     <td>{b.arrondissement}</td>
                     <td>{b.remarque || "—"}</td>
                     <td>
+                      {b.photo ? (
+                        <img
+                          src={b.photo}
+                          alt="Photo bac"
+                          style={{ height: 45, borderRadius: 6, cursor: "pointer" }}
+                          onClick={() => setViewPhoto(b.photo)}
+                        />
+                      ) : "—"}
+                    </td>
+                    <td>
                       <div style={{ display: "flex", gap: 6 }}>
-                        <button
-                          className="btn"
-                          style={{ padding: "6px 12px", fontSize: "13px", background: "#2563eb" }}
-                          onClick={() => startEdit(b)}
-                        >
-                          ✏️ Modifier
-                        </button>
-                        <button
-                          className="btn btn-danger"
-                          onClick={() => handleDelete(b.id)}
-                        >
-                          Supprimer
-                        </button>
+                        <button className="btn" style={{ padding: "6px 12px", fontSize: 13, background: "#2563eb" }} onClick={() => startEdit(b)}>✏️ Modifier</button>
+                        <button className="btn btn-danger" onClick={() => handleDelete(b.id)}>Supprimer</button>
                       </div>
                     </td>
                   </>
@@ -271,6 +200,18 @@ export default function BinList() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {viewPhoto && (
+        <div
+          onClick={() => setViewPhoto(null)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)",
+            display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, cursor: "pointer",
+          }}
+        >
+          <img src={viewPhoto} alt="Photo" style={{ maxWidth: "90%", maxHeight: "90%", borderRadius: 8 }} />
+        </div>
       )}
     </div>
   );
