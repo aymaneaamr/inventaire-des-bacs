@@ -14,13 +14,13 @@ export default function AddBinForm() {
     y: "",
     totalBins: "",
     arrondissement: "",
+    remarque: "",
   });
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  // 📍 Récupérer la position GPS automatiquement
   const handleGeolocate = () => {
     setGeoError("");
     if (!navigator.geolocation) {
@@ -59,9 +59,10 @@ export default function AddBinForm() {
         y: Number(form.y),
         totalBins: Number(form.totalBins),
         arrondissement: form.arrondissement.trim(),
+        remarque: form.remarque.trim(),
         createdAt: serverTimestamp(),
       });
-      setForm({ x: "", y: "", totalBins: "", arrondissement: "" });
+      setForm({ x: "", y: "", totalBins: "", arrondissement: "", remarque: "" });
       setGeoError("");
       setOpen(false);
     } catch (err) {
@@ -138,6 +139,15 @@ export default function AddBinForm() {
                 value={form.arrondissement}
                 onChange={handleChange}
                 required
+              />
+            </div>
+            <div>
+              <label>Remarque</label>
+              <input
+                name="remarque"
+                placeholder="Ex : Bac endommagé"
+                value={form.remarque}
+                onChange={handleChange}
               />
             </div>
           </div>
